@@ -1,0 +1,41 @@
+# Environment & secrets
+.env
+.env.txt
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# FAISS index files
+*.index
+*.faiss
+
+# Temp export files
+report_*.pdf
+report_*.docx
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# VS Code
+.vscode/
+
+# Logs
+*.log

@@ -1,0 +1,102 @@
+Phase :1 
+✅ Folder structure created
+✅ Virtual environment + dependencies installed
+✅ API keys obtained
+✅ Keys stored properly in .env
+✅ Groq connection verified
+✅ Tavily connection verified
+
+Phase :2
+Build Tavily search module — takes query, returns raw page content
+Build chunking + embedding pipeline — split text, embed with sentence-transformers, store in FAISS
+Build retriever — query FAISS, return top-k chunks
+Build generator — pass chunks as context to LLaMA, get structured output
+Test the full pipeline end-to-end with a hardcoded query 
+
+						Explaination:- 
+1. Why RAG exists in the first place
+An LLM like LLaMA 3.3 70B only knows what it learned during training. It has no access to live information, your specific documents, or anything published after its training cutoff. If you ask it something outside that knowledge, it either says "I don't know" or — worse — confidently makes something up. This is called hallucination.
+RAG fixes this by separating two jobs that used to be bundled into one:
+
+Retrieval — finding real, current information from an external source
+Generation — using a language model to turn that information into a readable answer
+
+The LLM never has to "know" things from memory. It just reads what you hand it and summarizes/reasons over that.
+
+2. Why you can't just dump everything into the LLM
+Say Tavily returns 5 full web pages for your query — that could easily be 10,000+ words. LLMs have a limited context window (the amount of text they can read at once), and even within that limit, stuffing in irrelevant content makes the model's answer worse, not better — it gets distracted, mixes up facts, or quotes the wrong section.
+So you need a way to narrow down: out of everything retrieved, which exact sentences/paragraphs actually answer this specific query? That narrowing-down process is what chunking, embedding, and FAISS exist to do.
+
+3. Chunking — breaking text into pieces
+A "chunk" is just a small piece of a larger document — typically 300-500 tokens (roughly 200-400 words). Why this size?
+
+Too small (e.g. single sentences) → loses context, a sentence alone might be meaningless without its surrounding paragraph
+Too large (e.g. whole pages) → defeats the purpose, you're back to dumping too much text at once
+
+You split each retrieved web page into these chunks before doing anything else. Now instead of "5 web pages," you have something like "60 small chunks," each independently searchable.
+
+4. Embeddings — turning text into numbers
+This is the part that confuses people most, so let's go slow.
+A computer can't understand "meaning" the way you do. But it can understand numbers and geometry. An embedding model converts a piece of text into a list of numbers (a vector) — typically 384 or 768 numbers — such that:
+
+Text with similar meaning produces vectors that are close together in space. Text with different meaning produces vectors that are far apart.
+
+Example: the sentences "The cat sat on the mat" and "A feline rested on the rug" would get embedded into vectors that are very close to each other — even though they share almost no exact words — because the embedding model captures meaning, not just keywords.
+This is the single most important concept in RAG: semantic search instead of keyword search. Google's old-school search matched literal words. Embeddings let you match meaning.
+The model we'll use, all-MiniLM-L6-v2, takes any text and outputs a 384-number vector representing its meaning.
+
+5. FAISS — searching through vectors fast
+Once every chunk has been converted into a vector, you now have hundreds of these number-lists. FAISS (Facebook AI Similarity Search) is a library built specifically to store these vectors and answer one question extremely fast:
+
+"Given this new vector (the user's query, also embedded), which stored vectors are closest to it?"
+
+"Closest" is measured mathematically — usually by Euclidean distance or cosine similarity between vectors. FAISS doesn't understand language at all; it's pure geometry. It just finds the nearest points in a high-dimensional space.
+This is why the flow is: embed the query the same way you embedded the chunks → ask FAISS for the top-k nearest vectors → those nearest vectors correspond to the most semantically relevant chunks of text.
+
+
+PHASE 3:-
+Define agent state — what data flows between nodes
+Build nodes — search node, retrieve node, grade node (is info sufficient?), generate node
+Wire nodes into a LangGraph with conditional edges (re-search if grading fails)
+Test agent loop with multiple queries, verify re-search triggers correctly
+
+
+					Explainations:-
+
+1. What is LangGraph?
+LangGraph is a framework for building stateful, multi-step AI agents. The key word is stateful — the agent remembers what it has done so far and uses that to decide what to do next.
+Think of it like a flowchart that can make decisions. Instead of running steps linearly (step 1 → step 2 → step 3 always), LangGraph lets the agent look at the current situation and decide which step to take next — including going back to a previous step if needed.
+
+2. The three core concepts
+A. Nodes
+A node is just a function that does one job. In your project, each step of the RAG pipeline becomes a node:
+
+
+4. What does "grading" mean exactly?
+The grade node sends a small prompt to LLaMA like:
+Given this query: "latest research on RAG hallucination detection"
+And these retrieved chunks: [chunk1, chunk2, chunk3...]
+
+Are these chunks sufficient to answer the query? 
+Answer YES or NO only.
+If LLaMA says YES → move to generate.
+If LLaMA says NO → go back to search with a refined query.
+To prevent infinite loops, you also track search_count in the state — if the agent has already searched 3 times, it generates a report with whatever it has, rather than looping forever.
+
+How the agent loop works :-
+
+START
+  ↓
+search_node      → searches Tavily, adds results to state
+  ↓
+chunk_node       → chunks the results, adds chunks to state
+  ↓
+embed_node       → embeds chunks, adds vectors to state
+  ↓
+retrieve_node    → retrieves top-k chunks, adds to state
+  ↓
+grade_node       → checks: are retrieved chunks relevant enough?
+  ↓
+  ├── YES → generate_node → writes final report → END
+  └── NO  → back to search_node (with a refined query)
+
