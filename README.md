@@ -1,95 +1,189 @@
-# UI Redesign — Support Console
+# 🧠 AI Research & Competitor Intelligence Agent
 
-## What's here
-Overwrites your entire `frontend/` (except `package.json`, `next.config.js`,
-`postcss.config.js`, `.env.local` — no new dependencies needed,
-`lucide-react` was already in your `package.json` from before).
+> An agentic RAG system that autonomously searches the live web, retrieves and indexes relevant sources, reasons over them, and generates comprehensive structured research reports — with citations.
+
+---
+
+## 📌 Project Overview
+
+This is a Sem 7 Major Project built as part of the B.Tech AI & ML program at P.P. Savani University (Batch 2023–27). The system implements an **Agentic Retrieval-Augmented Generation (RAG)** pipeline orchestrated by **LangGraph**, powered by **Groq's LLaMA 3.3 70B**, and deployed as a **Streamlit** web application.
+
+The project is designed for researchers and academics who need to quickly understand a topic, discover related work, or analyze competitors in their field — without manual Googling or reading dozens of papers.
+
+---
+
+## 🎯 Key Features
+
+- **Agentic RAG pipeline** — Multi-step reasoning loop that searches, retrieves, grades quality, and re-searches if needed
+- **Live web retrieval** — Powered by Tavily API for real-time search results
+- **Semantic retrieval** — FAISS vector store with sentence-transformer embeddings
+- **Document upload** — Upload your own PDFs, DOCX, or TXT files as additional knowledge sources
+- **Research depth selector** — Quick (300 words), Standard (700 words), or Deep Research (1500+ words)
+- **Source confidence scoring** — Rates sources as High / Medium / Low based on domain authority, retrieval similarity, and source type
+- **Structured 8-section reports** — Executive Summary, Architecture, Components, Workflow, Advantages, Challenges, Research Gaps, References
+- **Export reports** — Download as PDF or Word (.docx)
+- **Dark / Light mode** — Toggle between themes
+- **Chat history** — Session-based conversation memory
+
+---
+
+## 🏗️ System Architecture
 
 ```
-frontend/tailwind.config.js    # UPDATED: signal color system, custom fonts, animations
-frontend/app/globals.css       # UPDATED: CSS vars, signal-grid background, focus styles
-frontend/app/layout.tsx        # UPDATED: Space Grotesk / IBM Plex Sans / IBM Plex Mono
-frontend/app/page.tsx          # UPDATED: loading state matches new design
-frontend/app/login/page.tsx    # UPDATED: restyled to match
-frontend/app/register/page.tsx # UPDATED: restyled to match
-frontend/app/chat/page.tsx     # UPDATED: full console redesign (see below)
-frontend/lib/agentTheme.ts     # NEW: the color/label system every agent uses
-frontend/lib/types.ts          # UPDATED: added `agents` array to ChatMessage
+User Query
+    ↓
+LangGraph Agent
+    ↓
+Tavily Web Search  ←─── re-search if grade = insufficient
+    ↓
+Chunk text (300-500 tokens)
+    ↓
+Embed with sentence-transformers (all-MiniLM-L6-v2)
+    ↓
+FAISS vector store (semantic similarity search)
+    ↓
+Grade retrieved chunks (sufficient / insufficient)
+    ↓
+Groq · LLaMA 3.3 70B → Generate structured report
+    ↓
+Streamlit UI → Display + Export
 ```
 
-## Setup
-```bash
-cd frontend
-npm install   # lucide-react wasn't installed yet if you haven't run this since Phase 2
-npm run dev
-```
+---
 
-## The design concept: a diagnostics console, not a generic chatbot
+## 🛠️ Tech Stack
 
-Since this whole project is fundamentally a **multi-agent routing
-system**, the UI's job is to make that routing visible instead of
-hiding it behind identical-looking chat bubbles. The metaphor: an
-electronics technician's diagnostic console (fitting, since TechMart
-sells electronics) — every agent gets a fixed "signal" color, like
-wire-color coding on a circuit diagram:
-
-| Agent | Color |
+| Component | Technology |
 |---|---|
-| Billing | teal `#00C2A8` |
-| Technical | blue `#3E7CFF` |
-| Product | amber `#F5A623` |
-| FAQ | slate `#6B7A90` |
-| Complaint | coral `#FF6B4A` |
-| General | grey `#B5BDC6` |
+| LLM | Groq · LLaMA 3.3 70B |
+| Agent orchestration | LangGraph |
+| Web search | Tavily API |
+| Vector store | FAISS (Facebook AI Similarity Search) |
+| Embeddings | Sentence Transformers (all-MiniLM-L6-v2) |
+| Frontend | Streamlit |
+| PDF export | FPDF2 |
+| Word export | python-docx |
+| PDF parsing | PyMuPDF (fitz) |
+| Environment | Python 3.10+, Jupyter Notebooks |
 
-### The signature element: the live channel legend
-Under the header, there's now a persistent row of all 6 channels. When
-a reply comes back, the channel(s) that answered **light up with a
-glow** for a couple seconds, then settle into a dimmer "used this
-session" state. For a single-agent reply, one channel lights up. For
-the multi-agent case (`"paid yesterday but still locked out"`), you'll
-see **two channels light up at the same time** — this is the moment
-that actually shows the parallel LangGraph routing happening, not just
-tells you about it in text.
+---
 
-### Fixing the multi-agent message display
-The previous version collapsed a multi-agent reply down to just its
-*first* agent's color, which hid the exact thing that makes this
-project interesting. Now a merged reply shows a **stacked border** (one
-colored strip per contributing agent) and **multiple chips**, so
-"billing_agent + technical_agent" visibly reads as two channels, not one.
+## 📁 Project Structure
 
-### Typography
-- **Space Grotesk** (display) — headers, has a slightly technical/geometric
-  character without being a cliché "AI serif"
-  - **IBM Plex Sans** (body) — clean, legible, feels closer to real
-  product/device documentation than a generic chat font
-- **IBM Plex Mono** (data) — agent labels, source tags, timestamps —
-  reinforces the "instrument readout" feel
+```
+Ai_Research_Agent/
+│
+├── src/                        # All source notebooks
+│   ├── Search.ipynb            # Tavily search module
+│   ├── Chunker.ipynb           # Text chunking module
+│   ├── embedder.ipynb          # Embedding module
+│   ├── indexer.ipynb           # FAISS indexing + retrieval
+│   ├── generator.ipynb         # LLaMA report generator
+│   ├── Pipeline.ipynb          # Full RAG pipeline
+│   ├── Agent.ipynb             # LangGraph agent
+│   └── app.py                  # Streamlit web application
+│
+├── test/                       # Test notebooks
+│   ├── Test_Groq.ipynb         # Groq API verification
+│   └── Test_Tavily.ipynb       # Tavily API verification
+│
+├── .env                        # API keys (never commit this)
+├── .env.example                # Template for environment variables
+├── .gitignore                  # Git ignore rules
+├── requirements.txt            # Python dependencies
+└── README.md                   # This file
+```
 
-### Background
-Cool light grey (`#F3F5F7`), not the cream/terracotta combination that's
-become an AI-generated-design cliché. A very faint dot-grid
-(`.signal-grid`, opacity 0.05) appears on the auth pages and empty chat
-state only — evokes a schematic/PCB without being loud or literal.
+---
 
-## What I verified before handing this to you
-Couldn't run a real build end-to-end in my sandbox — `next/font/google`
-needs to fetch from `fonts.googleapis.com` at build time, which this
-sandbox can't reach (same class of restriction as huggingface.co and
-api.groq.com earlier). So I temporarily swapped in system fonts,
-confirmed the actual component code compiles cleanly with zero
-TypeScript errors across all 5 routes, then restored the real Google
-Fonts imports before packaging this for you. The build will work
-normally on your machine since it has real internet access.
+## ⚡ Quick Start
 
-## What to actually check once it's running
-1. Send a single-topic message (e.g. "how do I get a refund") — confirm
-   one channel lights up in the legend and the message has a single
-   colored border strip
-2. Send the multi-intent test (`"I paid yesterday but the app still
-   says I'm locked out"`) — confirm **two** channels light up together,
-   and the message shows a stacked two-color border with two chips
-3. Check the empty chat state (fresh session, no messages) — the
-   quick-prompt buttons and dot-grid background
-4. Check `/login` and `/register` for visual consistency with `/chat`
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/your-username/Ai_Research_Agent.git
+cd Ai_Research_Agent
+```
+
+### 2. Install dependencies
+
+```bash
+pip install streamlit langchain langgraph groq tavily-python faiss-cpu \
+            sentence-transformers langchain-text-splitters python-dotenv \
+            fpdf2 python-docx pymupdf
+```
+
+### 3. Set up API keys
+
+Copy `.env.example` to `.env` and fill in your keys:
+
+```bash
+cp .env.example .env
+```
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+TAVILY_API_KEY=your_tavily_api_key_here
+```
+
+Get your keys from:
+- Groq: https://console.groq.com
+- Tavily: https://tavily.com
+
+### 4. Run the app
+
+```bash
+streamlit run src/app.py
+```
+
+Open `http://localhost:8501` in your browser.
+
+---
+
+## 🔬 Research Depth Modes
+
+| Mode | Sources | Report Length | Max Searches |
+|---|---|---|---|
+| Quick | 3 | ~300 words | 1 |
+| Standard | 5 | ~700 words | 3 |
+| Deep Research | 10 | 1500+ words | 5 |
+
+---
+
+## 📊 Report Structure
+
+Every generated report follows this 8-section structure:
+
+1. **Executive Summary** — 100-150 word overview
+2. **Architecture Overview** — Conceptual explanation of the topic
+3. **Core Components** — Technical breakdown of key components
+4. **End-to-End Workflow** — Step-by-step execution flow
+5. **Advantages over Traditional Approaches** — Comparison table
+6. **Challenges and Trade-offs** — Latency, cost, coordination issues
+7. **Research Gaps** — Underexplored areas in current literature
+8. **References** — All sources with full URLs
+
+---
+
+## 🔒 Security & Privacy
+
+- API keys are stored in `.env` and never committed to version control
+- `.gitignore` excludes all sensitive files
+- No user data is stored or logged between sessions
+
+---
+
+## 📚 Academic Context
+
+This project is developed as a Sem 7 UDP Major Project and serves as the experimental testbed for a research paper:
+
+> **"Evaluating Agentic RAG Pipelines for Academic Research Assistance: A Comparative Study of Retrieval Quality, Hallucination Rate, and Report Coherence"**
+
+The paper extends the work of **Gupta & Patel (2025)** — *"An Experimental Study of Trustworthy RAG Under Adversarial Attacks"* — by evaluating the same RAG architectural family under academic research quality metrics rather than security metrics.
+
+---
+
+## 👤 Author
+
+**Hamza Shaikh**  
+
